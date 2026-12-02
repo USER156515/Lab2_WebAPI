@@ -12,15 +12,22 @@ public class EntityService : IEntityService
     private int _nextId = 1;
 
     private readonly AppDbContext? _context;
+    private readonly IEntityRepository? _repository;
 
 public EntityService()
 {
     // Конструктор для наявних модульних тестів
 }
 
-public EntityService(AppDbContext context)
+public EntityService(IEntityRepository repository)   // для тестів DeleteAsync з Moq
+{
+    _repository = repository;
+}
+
+public EntityService(AppDbContext context, IEntityRepository repository)   // для DI
 {
     _context = context;
+    _repository = repository;
 }
 
     public async Task<EntityResponseDto> CreateAsync(CreateEntityDto dto)
@@ -152,22 +159,14 @@ private async Task<Entity?> FindEntityAsync(int id)
 
 public async Task DeleteAsync(int id)
 {
-    var entity = await FindEntityAsync(id);
+    var repository = _repository
+        ?? throw new InvalidOperationException("Repository is not configured");
+
+    var entity = await repository.GetByIdAsync(id);
 
     if (entity == null)
-    {
-        throw new KeyNotFoundException(
-            $"Entity with ID {id} not found");
-    }
+        throw new KeyNotFoundException($"Entity with ID {id} not found");
 
-    if (_context != null)
-    {
-        _context.Entities.Remove(entity);
-        await _context.SaveChangesAsync();
-    }
-    else
-    {
-        _entities.Remove(entity);
-    }
+    await repository.RemoveAsync(entity);
 }
 }

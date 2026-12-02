@@ -1,0 +1,12 @@
+**/bin/
+**/obj/
+**/TestResults/
+.git
+.vs
+.vscode
+**/*.db
+**/*.db-*
+.env
+.env.*
+!.env.example
+Lab2Api.Tests/
